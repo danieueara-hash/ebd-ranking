@@ -17,6 +17,7 @@ const h = (extra = {}) => ({
   ...extra,
 });
 
+
 const get  = async (t, q="") => { try { const r=await fetch(`${api.url}/rest/v1/${t}?${q}`,{headers:h()}); return r.ok?r.json():[] } catch{return[]} };
 const post = async (t, b)    => { try { const r=await fetch(`${api.url}/rest/v1/${t}`,{method:"POST",headers:h(),body:JSON.stringify(b)}); return r.ok?r.json():null } catch{return null} };
 const patch= async (t, b, q) => { try { const r=await fetch(`${api.url}/rest/v1/${t}?${q}`,{method:"PATCH",headers:h(),body:JSON.stringify(b)}); return r.ok?r.json():null } catch{return null} };
