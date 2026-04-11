@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 const PTS = { enrollment: 100, presence: 30, visitor: 50, visitor_ne: 80, participation: 5 };
 
 // ── API Supabase (fetch, sem SDK) ─────────────────────────────────────────────
-const SUPABASE_URL = "https://xvdcmobndenivkequsen.supabase.co://SEU_PROJETO.supabase.co"; // ← cole sua URL aqui
+const SUPABASE_URL = "https://xvdcmobndenivkequsen.supabase.co"; // ← cole sua URL aqui
 const SUPABASE_KEY = "sb_publishable_gkCogk-MyZYcna6rJLnLqA_XCGgVxFX";               // ← cole sua anon key aqui
 
 const api = { url: SUPABASE_URL, key: SUPABASE_KEY, token: "" };
