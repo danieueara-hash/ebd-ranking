@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 const PTS = { enrollment: 100, presence: 30, visitor: 50, visitor_ne: 80, participation: 5 };
 
 // ── API Supabase (fetch, sem SDK) ─────────────────────────────────────────────
-const SUPABASE_URL = "https://xvdcmobndenivkequsen.supabase.co"; // ← cole sua URL aqui
+const SUPABASE_URL = "https://xvdcmobndenivkequsen.supabase.co  "; // ← cole sua URL aqui
 const SUPABASE_KEY = "sb_publishable_gkCogk-MyZYcna6rJLnLqA_XCGgVxFX";               // ← cole sua anon key aqui
 
 const api = { url: SUPABASE_URL, key: SUPABASE_KEY, token: "" };
@@ -108,10 +108,7 @@ export default function App() {
   const configure = (url, key) => { api.url = url.replace(/\/$/, ""); api.key = key; setReady(true); };
 
   if (rankM) {
-    const qs = hash.includes("?") ? hash.split("?")[1] : "";
-    const p  = new URLSearchParams(qs);
-    if (p.get("url") && p.get("key")) { api.url = p.get("url"); api.key = p.get("key"); }
-    return <PublicRanking token={rankM[1]} configured={!!(api.url && api.key)} onConfigure={configure} />;
+    return <PublicRanking token={rankM[1]} />;
   }
   if (!ready) return <ConfigScreen onConfigure={configure} />;
   if (!user)  return <AuthScreen onLogin={(u,t) => { api.token=t; setUser(u); }} />;
@@ -342,8 +339,7 @@ function ClassDetail({ classId, nav, userId }) {
 
   const copyLink = () => {
     if (!cls) return;
-    const p = new URLSearchParams({ url: api.url, key: api.key });
-    const link = `${location.origin}${location.pathname}#/ranking/${cls.public_token}?${p}`;
+    const link = `${location.origin}${location.pathname}#/ranking/${cls.public_token}`;
     navigator.clipboard.writeText(link);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
@@ -580,9 +576,7 @@ function SessionDetail({ classId, sessionId, nav }) {
 // ══════════════════════════════════════════════════════════════════════════════
 // PUBLIC RANKING
 // ══════════════════════════════════════════════════════════════════════════════
-function PublicRanking({ token, configured, onConfigure }) {
-  const [url,      setUrl]    = useState("");
-  const [key,      setKey]    = useState("");
+function PublicRanking({ token }) {
   const [cls,      setCls]    = useState(null);
   const [ranking,  setRanking]= useState([]);
   const [loading,  setLoading]= useState(configured);
