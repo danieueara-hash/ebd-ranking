@@ -17,7 +17,6 @@ const h = (extra = {}) => ({
   ...extra,
 });
 
-
 const get  = async (t, q="") => { try { const r=await fetch(`${api.url}/rest/v1/${t}?${q}`,{headers:h()}); return r.ok?r.json():[] } catch{return[]} };
 const post = async (t, b)    => { try { const r=await fetch(`${api.url}/rest/v1/${t}`,{method:"POST",headers:h(),body:JSON.stringify(b)}); return r.ok?r.json():null } catch{return null} };
 const patch= async (t, b, q) => { try { const r=await fetch(`${api.url}/rest/v1/${t}?${q}`,{method:"PATCH",headers:h(),body:JSON.stringify(b)}); return r.ok?r.json():null } catch{return null} };
@@ -109,6 +108,9 @@ export default function App() {
   const configure = (url, key) => { api.url = url.replace(/\/$/, ""); api.key = key; setReady(true); };
 
   if (rankM) {
+    const qs = hash.includes("?") ? hash.split("?")[1] : "";
+    const p  = new URLSearchParams(qs);
+    if (p.get("url") && p.get("key")) { api.url = p.get("url"); api.key = p.get("key"); }
     return <PublicRanking token={rankM[1]} />;
   }
   if (!ready) return <ConfigScreen onConfigure={configure} />;
@@ -340,7 +342,8 @@ function ClassDetail({ classId, nav, userId }) {
 
   const copyLink = () => {
     if (!cls) return;
-    const link = `${location.origin}${location.pathname}#/ranking/${cls.public_token}`;
+    const p = new URLSearchParams({ url: api.url, key: api.key });
+    const link = `${location.origin}${location.pathname}#/ranking/${cls.public_token}?${p}`;
     navigator.clipboard.writeText(link);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
