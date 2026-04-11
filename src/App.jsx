@@ -432,7 +432,8 @@ function SessionDetail({ classId, sessionId, nav }) {
   const [students, setStudents] = useState([]);
   const [records,  setRecords]  = useState({});
   const [saving,   setSaving]   = useState(false);
-  const [saved,    setSaved]    = useState(false);
+  const [saved,    setSaved]    = useState("");
+  const [errMsg,   setErrMsg]   = useState("");
 
   const load = useCallback(async () => {
     const [se, st, re] = await Promise.all([
@@ -455,12 +456,42 @@ function SessionDetail({ classId, sessionId, nav }) {
 
   const save = async () => {
     setSaving(true);
-    await ups("session_records", Object.values(records).map(r => ({
-      session_id: sessionId, student_id: r.student_id,
-      present: r.present, visitors: r.visitors||0, visitors_ne: r.visitors_ne||0, participations: r.participations||0,
-    })));
-    setSaving(false); setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    try {
+      const payload = Object.values(records).map(r => ({
+        session_id: sessionId, student_id: r.student_id,
+        present: r.present, visitors: r.visitors||0, visitors_ne: r.visitors_ne||0, participations: r.participations||0,
+      }));
+      const res = await fetch(`${api.url}/rest/v1/session_records`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: api.key,
+          Authorization: `Bearer ${api.token || api.key}`,
+          Prefer: "resolution=merge-duplicates,return=representation",
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        const msg = err?.message || err?.hint || JSON.stringify(err);
+        if (msg.includes("visitors_ne")) {
+          setSaved("err");
+          setErrMsg('❌ Coluna "visitors_ne" não existe no banco.\n\nRode este SQL no Supabase → SQL Editor:\n\nalter table session_records add column if not exists visitors_ne int default 0;');
+        } else {
+          setSaved("err");
+          setErrMsg(`❌ Erro ao salvar:\n${msg}`);
+        }
+        return;
+      }
+      setSaved("ok");
+      setErrMsg("");
+    } catch(e) {
+      setSaved("err");
+      setErrMsg(`❌ Erro de conexão: ${e.message}`);
+    } finally {
+      setSaving(false);
+      setTimeout(() => setSaved(""), 6000);
+    }
   };
 
   const pts = r => (r.present?PTS.presence:0) + (r.visitors||0)*PTS.visitor + (r.visitors_ne||0)*PTS.visitor_ne + (r.participations||0)*PTS.participation;
@@ -538,8 +569,9 @@ function SessionDetail({ classId, sessionId, nav }) {
       </div>
       {students.length===0 && <p style={{color:"#aaa",textAlign:"center",marginTop:16}}>Nenhum aluno na turma.</p>}
 
-      <button style={{...S.btn,width:"100%",marginTop:16,padding:14,fontSize:15}} onClick={save} disabled={saving}>
-        {saving?"Salvando...":saved?"✓ Registros salvos com sucesso!":"💾 Salvar Registros"}
+      {errMsg && <pre style={{background:"#fef2f2",border:"1px solid #fecaca",borderRadius:8,padding:12,fontSize:12,color:"#dc2626",whiteSpace:"pre-wrap",marginTop:12}}>{errMsg}</pre>}
+      <button style={{...S.btn,width:"100%",marginTop:16,padding:14,fontSize:15,background:saved==="err"?"#dc2626":S.btn.background}} onClick={save} disabled={saving}>
+        {saving?"Salvando...":saved==="ok"?"✓ Registros salvos com sucesso!":saved==="err"?"❌ Erro ao salvar — veja acima":"💾 Salvar Registros"}
       </button>
     </div>
   );
