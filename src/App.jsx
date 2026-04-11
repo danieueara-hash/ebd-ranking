@@ -658,9 +658,10 @@ function PublicRanking({ token }) {
           {lastUpd && <p style={{margin:"8px 0 0",fontSize:11,opacity:0.35}}>Atualizado às {lastUpd} · atualiza a cada 30s</p>}
         </div>
 
+        {fetchErr && <div style={{background:"#fef2f2",border:"1px solid #fecaca",borderRadius:10,padding:14,marginBottom:16,color:"#dc2626",fontSize:13}}>{fetchErr}</div>}
         {loading && <div style={{textAlign:"center",color:"rgba(255,255,255,0.4)",padding:32}}>Carregando...</div>}
-        {notFound && <div style={{textAlign:"center",color:"rgba(255,255,255,0.4)",padding:32}}>Turma não encontrada.</div>}
-        {!loading && !notFound && ranking.length===0 && <div style={{textAlign:"center",color:"rgba(255,255,255,0.4)",padding:32}}>Nenhum aluno cadastrado ainda.</div>}
+        {!loading && notFound && <div style={{textAlign:"center",color:"rgba(255,255,255,0.4)",padding:32}}>Turma não encontrada.</div>}
+        {!loading && !notFound && !fetchErr && ranking.length===0 && <div style={{textAlign:"center",color:"rgba(255,255,255,0.4)",padding:32}}>Nenhum aluno cadastrado ainda.</div>}
 
         {ranking.map((s,i) => (
           <div key={s.id} style={{
