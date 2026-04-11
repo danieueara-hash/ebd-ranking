@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
 
 // ── Pontuação ─────────────────────────────────────────────────────────────────
-const PTS = { enrollment: 100, presence: 30, visitor: 50, participation: 5 };
+const PTS = { enrollment: 100, presence: 30, visitor: 50, visitor_ne: 80, participation: 5 };
 
 // ── API Supabase (fetch, sem SDK) ─────────────────────────────────────────────
-const SUPABASE_URL = "https://xvdcmobndenivkequsen.supabase.co"; // ← cole sua URL aqui
-const SUPABASE_KEY = "sb_publishable_gkCogk-MyZYcna6rJLnLqA_XCGgVxFX";               // ← cole sua anon key aqui
+const SUPABASE_URL = "https://SEU_PROJETO.supabase.co"; // ← cole sua URL aqui
+const SUPABASE_KEY = "SUA_ANON_KEY_AQUI";               // ← cole sua anon key aqui
 
 const api = { url: SUPABASE_URL, key: SUPABASE_KEY, token: "" };
 
@@ -444,7 +444,7 @@ function SessionDetail({ classId, sessionId, nav }) {
     const studs = Array.isArray(st) ? st : [];
     setStudents(studs);
     const recs = {};
-    studs.forEach(s => { recs[s.id] = { session_id: sessionId, student_id: s.id, present: false, visitors: 0, participations: 0 }; });
+    studs.forEach(s => { recs[s.id] = { session_id: sessionId, student_id: s.id, present: false, visitors: 0, visitors_ne: 0, participations: 0 }; });
     if (Array.isArray(re)) re.forEach(r => { recs[r.student_id] = { ...recs[r.student_id], ...r }; });
     setRecords(recs);
   }, [classId, sessionId]);
@@ -457,13 +457,13 @@ function SessionDetail({ classId, sessionId, nav }) {
     setSaving(true);
     await ups("session_records", Object.values(records).map(r => ({
       session_id: sessionId, student_id: r.student_id,
-      present: r.present, visitors: r.visitors||0, participations: r.participations||0,
+      present: r.present, visitors: r.visitors||0, visitors_ne: r.visitors_ne||0, participations: r.participations||0,
     })));
     setSaving(false); setSaved(true);
     setTimeout(() => setSaved(false), 2500);
   };
 
-  const pts = r => (r.present?PTS.presence:0) + (r.visitors||0)*PTS.visitor + (r.participations||0)*PTS.participation;
+  const pts = r => (r.present?PTS.presence:0) + (r.visitors||0)*PTS.visitor + (r.visitors_ne||0)*PTS.visitor_ne + (r.participations||0)*PTS.participation;
   const total = Object.values(records).reduce((a,r) => a+pts(r), 0);
 
   if (!session) return <div style={S.page}><p style={{color:"#999"}}>Carregando...</p></div>;
@@ -480,7 +480,8 @@ function SessionDetail({ classId, sessionId, nav }) {
 
       <div style={{display:"flex",gap:12,marginBottom:12,flexWrap:"wrap",fontSize:12}}>
         <span style={{background:"#f0fdf4",color:"#166534",padding:"4px 10px",borderRadius:20,fontWeight:600}}>✅ Presença +{PTS.presence}pts</span>
-        <span style={{background:"#eff6ff",color:"#1e40af",padding:"4px 10px",borderRadius:20,fontWeight:600}}>👥 Visitante +{PTS.visitor}pts</span>
+        <span style={{background:"#eff6ff",color:"#1e40af",padding:"4px 10px",borderRadius:20,fontWeight:600}}>👥 Visitante evangélico +{PTS.visitor}pts</span>
+        <span style={{background:"#fff7ed",color:"#9a3412",padding:"4px 10px",borderRadius:20,fontWeight:600}}>🙏 Visitante não evangélico +{PTS.visitor_ne}pts</span>
         <span style={{background:"#fdf4ff",color:"#6b21a8",padding:"4px 10px",borderRadius:20,fontWeight:600}}>🙋 Participação +{PTS.participation}pts</span>
       </div>
 
@@ -490,7 +491,8 @@ function SessionDetail({ classId, sessionId, nav }) {
             <tr style={{background:"#f8f9fa",borderBottom:"2px solid #e9ecef"}}>
               <th style={{...S.th,textAlign:"left",minWidth:120}}>Aluno</th>
               <th style={S.th}>Presença</th>
-              <th style={S.th}>Visitantes</th>
+              <th style={S.th}>Visit. Evang.</th>
+              <th style={S.th}>Visit. N. Evang.</th>
               <th style={S.th}>Participações</th>
               <th style={{...S.th,color:"#4f46e5"}}>Pts aula</th>
             </tr>
@@ -510,6 +512,11 @@ function SessionDetail({ classId, sessionId, nav }) {
                     <input type="number" min="0" max="20" value={r.visitors}
                       onChange={e=>upd(s.id,"visitors",Math.max(0,parseInt(e.target.value)||0))}
                       style={S.num} />
+                  </td>
+                  <td style={{...S.td,textAlign:"center"}}>
+                    <input type="number" min="0" max="20" value={r.visitors_ne||0}
+                      onChange={e=>upd(s.id,"visitors_ne",Math.max(0,parseInt(e.target.value)||0))}
+                      style={{...S.num, borderColor:"#fed7aa"}} />
                   </td>
                   <td style={{...S.td,textAlign:"center"}}>
                     <input type="number" min="0" max="20" value={r.participations}
@@ -576,8 +583,13 @@ function PublicRanking({ token, configured, onConfigure }) {
       const enrollment   = s.enrolled ? PTS.enrollment : 0;
       const presence     = myR.filter(r=>r.present).length * PTS.presence;
       const visitors     = myR.reduce((a,r)=>a+(r.visitors||0),0) * PTS.visitor;
+      const visitors_ne  = myR.reduce((a,r)=>a+(r.visitors_ne||0),0) * PTS.visitor_ne;
       const participations = myR.reduce((a,r)=>a+(r.participations||0),0) * PTS.participation;
-      return { ...s, total: enrollment+presence+visitors+participations, presences: myR.filter(r=>r.present).length, visitors_total: myR.reduce((a,r)=>a+(r.visitors||0),0), part_total: myR.reduce((a,r)=>a+(r.participations||0),0) };
+      return { ...s, total: enrollment+presence+visitors+visitors_ne+participations,
+        presences: myR.filter(r=>r.present).length,
+        visitors_total: myR.reduce((a,r)=>a+(r.visitors||0),0),
+        visitors_ne_total: myR.reduce((a,r)=>a+(r.visitors_ne||0),0),
+        part_total: myR.reduce((a,r)=>a+(r.participations||0),0) };
     }).sort((a,b)=>b.total-a.total);
 
     setRanking(ranked);
@@ -639,7 +651,8 @@ function PublicRanking({ token, configured, onConfigure }) {
               <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:3}}>
                 {s.enrolled     && <span style={{fontSize:10,background:"rgba(0,0,0,0.1)",borderRadius:10,padding:"1px 7px",color:i<3?"#1a1a1a":"rgba(255,255,255,0.6)"}}>📋 matrícula</span>}
                 {s.presences>0  && <span style={{fontSize:10,background:"rgba(0,0,0,0.1)",borderRadius:10,padding:"1px 7px",color:i<3?"#1a1a1a":"rgba(255,255,255,0.6)"}}>✅ {s.presences} pres.</span>}
-                {s.visitors_total>0 && <span style={{fontSize:10,background:"rgba(0,0,0,0.1)",borderRadius:10,padding:"1px 7px",color:i<3?"#1a1a1a":"rgba(255,255,255,0.6)"}}>👥 {s.visitors_total} visit.</span>}
+                {s.visitors_total>0 && <span style={{fontSize:10,background:"rgba(0,0,0,0.1)",borderRadius:10,padding:"1px 7px",color:i<3?"#1a1a1a":"rgba(255,255,255,0.6)"}}>👥 {s.visitors_total} evang.</span>}
+                {s.visitors_ne_total>0 && <span style={{fontSize:10,background:"rgba(0,0,0,0.1)",borderRadius:10,padding:"1px 7px",color:i<3?"#1a1a1a":"rgba(255,255,255,0.6)"}}>🙏 {s.visitors_ne_total} n.evang.</span>}
                 {s.part_total>0 && <span style={{fontSize:10,background:"rgba(0,0,0,0.1)",borderRadius:10,padding:"1px 7px",color:i<3?"#1a1a1a":"rgba(255,255,255,0.6)"}}>🙋 {s.part_total} part.</span>}
               </div>
             </div>
@@ -654,7 +667,7 @@ function PublicRanking({ token, configured, onConfigure }) {
         {!loading && !notFound && (
           <div style={{marginTop:24,background:"rgba(255,255,255,0.05)",borderRadius:12,padding:16}}>
             <p style={{margin:"0 0 10px",fontWeight:700,color:"rgba(255,255,255,0.7)",fontSize:13}}>📊 Sistema de pontuação</p>
-            {[["📋","Matrícula (única)",PTS.enrollment],["✅","Presença por aula",PTS.presence],["👥","Visitante trazido",PTS.visitor],["🙋","Participação na aula",PTS.participation]].map(([icon,label,pts])=>(
+            {[["📋","Matrícula (única)",PTS.enrollment],["✅","Presença por aula",PTS.presence],["👥","Visitante evangélico",PTS.visitor],["🙏","Visitante não evangélico",PTS.visitor_ne],["🙋","Participação na aula",PTS.participation]].map(([icon,label,pts])=>(
               <div key={label} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"5px 0",borderBottom:"1px solid rgba(255,255,255,0.05)"}}>
                 <span style={{color:"rgba(255,255,255,0.55)",fontSize:12}}>{icon} {label}</span>
                 <span style={{fontWeight:700,color:"#a78bfa",fontSize:13}}>+{pts} pts</span>
