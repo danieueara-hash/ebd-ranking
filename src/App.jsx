@@ -461,7 +461,7 @@ function SessionDetail({ classId, sessionId, nav }) {
         session_id: sessionId, student_id: r.student_id,
         present: r.present, visitors: r.visitors||0, visitors_ne: r.visitors_ne||0, participations: r.participations||0,
       }));
-      const res = await fetch(`${api.url}/rest/v1/session_records`, {
+      const res = await fetch(`${api.url}/rest/v1/session_records?on_conflict=session_id,student_id`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
