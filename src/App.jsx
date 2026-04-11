@@ -579,7 +579,7 @@ function SessionDetail({ classId, sessionId, nav }) {
 function PublicRanking({ token }) {
   const [cls,      setCls]    = useState(null);
   const [ranking,  setRanking]= useState([]);
-  const [loading,  setLoading]= useState(configured);
+  const [loading,  setLoading]= useState(true);
   const [notFound, setNF]     = useState(false);
   const [ready,    setReady]  = useState(configured);
   const [lastUpd,  setLastUpd]= useState("");
